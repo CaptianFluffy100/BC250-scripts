@@ -7,7 +7,7 @@
 #   3. install_bc250_wgp_unlock.sh
 #   4. install_llama_cpp_vulkan.sh
 #   5. install_qwen_models.sh
-# Does not format disks, unlock WGPs, create services, or start llama.cpp.
+# Does not format disks or start llama.cpp.
 #
 #   curl -fsSL -o run_bc250_installers.sh \
 #     https://raw.githubusercontent.com/CaptianFluffy100/BC250-scripts/main/run_bc250_installers.sh
@@ -23,6 +23,8 @@ DOWNLOAD_SCRIPTS=(
     "bc250_basic_setup.sh"
     "install_bc250_llama_dependencies.sh"
     "install_bc250_wgp_unlock.sh"
+    "bc250-enable-wgps.sh"
+    "bc250-enable-wgps.service"
     "install_llama_cpp_vulkan.sh"
     "install_qwen_models.sh"
 )
@@ -73,15 +75,31 @@ download_script() {
         wget -qO "${tmp}" "${url}"
     fi
 
-    if [[ ! -s "${tmp}" ]] || ! grep -q '^#!/usr/bin/env bash' "${tmp}"; then
-        echo "ERROR: Downloaded ${name} is missing or is not a bash script."
+    if [[ ! -s "${tmp}" ]]; then
+        echo "ERROR: Downloaded ${name} is missing or empty."
+        echo "URL: ${url}"
+        rm -f "${tmp}"
+        exit 1
+    fi
+
+    if [[ "${name}" == *.sh ]] && ! grep -Eq '^#!/(usr/bin/env bash|bin/bash)' "${tmp}"; then
+        echo "ERROR: Downloaded ${name} is not a bash script."
+        echo "URL: ${url}"
+        rm -f "${tmp}"
+        exit 1
+    fi
+
+    if [[ "${name}" == *.service ]] && ! grep -q '^\[Unit\]' "${tmp}"; then
+        echo "ERROR: Downloaded ${name} is not a systemd unit."
         echo "URL: ${url}"
         rm -f "${tmp}"
         exit 1
     fi
 
     mv "${tmp}" "${dest}"
-    chmod +x "${dest}"
+    if [[ "${name}" == *.sh ]]; then
+        chmod +x "${dest}"
+    fi
 }
 
 echo "BC-250 bootstrap installer"
@@ -122,4 +140,4 @@ if [[ ! -d "${MODEL_DIR}/Qwen3.5-4B" || ! -d "${MODEL_DIR}/Qwen4-35B-A3B" ]]; th
 fi
 
 echo "BC-250 install completed."
-echo "WGPs were not unlocked. llama.cpp was not started."
+echo "llama.cpp was not started."

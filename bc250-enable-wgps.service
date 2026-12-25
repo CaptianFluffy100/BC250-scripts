@@ -1,0 +1,13 @@
+[Unit]
+Description=Enable BC-250 Workgroup Processors
+After=systemd-modules-load.service systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/local/sbin/bc250-enable-wgps.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
